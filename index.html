@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>snhss. · Discord bot geliştirici</title>
+<meta name="description" content="Discord sunucuları için koruma, kayıt, ticket ve oyun botları. Mirae 58 sunucuda çalışıyor. Fiyat ve özel istekler için Discord'dan yaz.">
+<script>
+// tema sayfa çizilmeden seçilir (göz kırpma olmasın): kayıtlı tercih > sistem ayarı
+(function () {
+  let t = null;
+  try { t = localStorage.getItem('snhss-tema'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kendinden emin, samimi bir geliştirici; satış dili yok, kanıt var
+   IDEA: site bir Discord kanalı gibi davranır: komut yazarsın, bot cevap verir
+   PICTURE: giriş ekranındaki canlı komut konsolu + gerçek bot ekran görüntüleri
+   COLOUR and TYPE: soğuk gri kağıt, mürekkep laciverti, tek vurgu mor, çevrimiçi yeşili; Archivo dar + Onest
+   LAYOUT: sol başlık / sağ konsol, sonra koyu Mirae bandı, tek paket listesi, ekran görüntüsü şeridi, büyük kullanıcı adı */
+:root{color-scheme:light;
+  --kagit:#E9ECF5;   /* sayfa: soğuk lavanta gri */
+  --beyaz:#FBFCFF;
+  --murekkep:#17152E;/* yazı */
+  --ters:#FFFFFF;    /* mürekkep zeminin üstündeki yazı */
+  --soluk:#5D5B78;   /* ikincil yazı */
+  --mor:#5B3DF5;     /* tek vurgu: bağlantı, buton, komut */
+  --mor-koyu:#4A2EE0;
+  --nane:#19C48A;    /* sadece "çevrimiçi" durumu */
+  --konsol:#1E1F2B;  /* Discord'a yakın koyu yüzey */
+  --bant:#17152E;    /* Mirae bandı ve öne çıkan paket */
+  --cizgi:#D3D7E6;
+  --golge:rgba(23,21,46,.5);
+  --btn-yazi:#FFFFFF;
+  --display:"Archivo",system-ui,sans-serif;
+  --govde:"Onest",system-ui,sans-serif;
+  --kod:"JetBrains Mono",ui-monospace,monospace;
+}
+/* karanlık tema: aynı fikir, gece hali */
+:root[data-theme=dark]{color-scheme:dark;
+  --kagit:#121124;--beyaz:#1A1930;--murekkep:#ECEBFA;--ters:#121124;--soluk:#A3A1C4;
+  --mor:#8B74FF;--mor-koyu:#9E8BFF;--konsol:#1B1C27;--bant:#1D1A3C;--cizgi:#2C2A48;--golge:rgba(0,0,0,.6);--btn-yazi:#121124}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body,.ust,.ozel,.ozel-alt{transition:background-color .25s,color .25s}
+.tema{margin-left:-18px;width:42px;height:42px;border-radius:12px;border:0;background:transparent;color:var(--murekkep);box-shadow:inset 0 0 0 1.5px var(--cizgi);cursor:pointer;display:grid;place-items:center;flex:none}
+.tema:hover{box-shadow:inset 0 0 0 1.5px var(--murekkep)}
+.tema svg{width:19px;height:19px}
+.tema .ay{display:none}
+:root[data-theme=dark] .tema .gunes{display:none}
+:root[data-theme=dark] .tema .ay{display:block}
+body{background:var(--kagit);color:var(--murekkep);font:400 17px/1.6 var(--govde);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--mor);outline-offset:3px;border-radius:6px}
+.sar{width:min(1180px,100% - 48px);margin-inline:auto}
+
+/* ---------- üst menü ---------- */
+.ust{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--kagit) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+.ust.kaydi{border-color:var(--cizgi)}
+.ust .sar{display:flex;align-items:center;gap:32px;height:68px}
+.logo{font:800 24px/1 var(--display);font-stretch:85%;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--nane);box-shadow:0 0 0 4px color-mix(in srgb,var(--nane) 25%,transparent)}
+.ust nav{display:flex;gap:26px;margin-left:auto}
+.ust nav a{text-decoration:none;font-weight:500;font-size:15px;color:var(--soluk)}
+.ust nav a:hover{color:var(--murekkep)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--govde);padding:14px 20px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.btn-ana{background:var(--mor);color:var(--btn-yazi)}
+.btn-ana:hover{background:var(--mor-koyu)}
+.btn-ana:active{transform:translateY(1px)}
+.btn-ince{background:transparent;color:var(--murekkep);box-shadow:inset 0 0 0 1.5px var(--cizgi)}
+.btn-ince:hover{box-shadow:inset 0 0 0 1.5px var(--murekkep)}
+.btn svg{width:18px;height:18px}
+
+/* ---------- giriş ---------- */
+.giris{padding:72px 0 96px}
+.giris .sar{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:56px;align-items:center}
+h1{font:800 clamp(42px,5.2vw,76px)/.96 var(--display);font-stretch:75%;letter-spacing:-.035em}
+.giris p.alt{margin-top:26px;max-width:30em;font-size:19px;color:var(--soluk)}
+.giris .eylem{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px}
+.durum{margin-top:30px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soluk)}
+.durum i{width:8px;height:8px;border-radius:50%;background:var(--nane)}
+
+/* konsol: sayfanın tek "gösteri" parçası */
+.konsol{background:var(--konsol);color:#DBDEE1;border-radius:22px;box-shadow:0 30px 80px -30px var(--golge),0 0 0 1px rgba(255,255,255,.04) inset;overflow:hidden;display:flex;flex-direction:column;min-height:560px}
+.konsol-ust{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06);font:500 14px var(--govde);color:#949BA4}
+.konsol-ust b{color:#F2F3F5;font-weight:600}
+.konsol-ust .hash{font:600 18px var(--govde);color:#80848E}
+.akis{flex:1;padding:18px 20px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;overflow:hidden}
+.msj{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--display);color:#fff}
+.av-sen{background:#5865F2}
+.av-bot{background:var(--mor)}
+.msj .ad{font:600 15px var(--govde);color:#F2F3F5;display:flex;align-items:center;gap:8px}
+.msj .etiket{font:600 10px/1 var(--govde);background:#5865F2;color:#fff;padding:3px 5px;border-radius:4px}
+.msj .komut{font:500 14px var(--kod);color:#C9CDFB}
+.msj .yanit{font-size:15px;line-height:1.5;color:#DBDEE1;max-width:56ch}
+.msj .yanit img{margin-top:10px;border-radius:10px;max-height:300px;width:auto;border:1px solid rgba(255,255,255,.06)}
+.msj .yanit a{color:#00A8FC;text-decoration:none}
+.msj .yanit a:hover{text-decoration:underline}
+.imlec{display:inline-block;width:8px;height:16px;background:#C9CDFB;vertical-align:-2px;margin-left:2px;animation:yanip 1s steps(1) infinite}
+@keyframes yanip{50%{opacity:0}}
+.yaziyor{font-size:13px;color:#949BA4;height:18px;padding:0 20px}
+.komutlar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 18px}
+.komutlar button{font:500 14px var(--kod);color:#DBDEE1;background:#2B2D3A;border:1px solid rgba(255,255,255,.06);padding:9px 12px;border-radius:10px;cursor:pointer;transition:background .15s,color .15s}
+.komutlar button:hover{background:#353849;color:#fff}
+.komutlar button[aria-pressed="true"]{background:var(--mor);color:#fff;border-color:transparent}
+
+/* ---------- bölümler ---------- */
+section{padding:104px 0}
+h2{font:800 clamp(34px,4.4vw,58px)/1 var(--display);font-stretch:82%;letter-spacing:-.03em;max-width:16ch}
+.giris-yazi{margin-top:20px;max-width:36em;font-size:18px;color:var(--soluk)}
+
+/* Mirae */
+.mirae{background:var(--bant);color:#ECEBFA}
+.mirae .giris-yazi{color:#A9A7C9}
+.mirae-ust{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:end}
+.gercekler{list-style:none;display:grid;gap:14px;font-size:17px;color:#CFCDEA}
+.gercekler li{display:flex;gap:14px;align-items:baseline;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.gercekler b{font:700 30px/1 var(--display);font-stretch:85%;color:#fff;min-width:3.2ch}
+.mozaik{margin-top:64px;display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto;gap:18px}
+.mozaik figure{background:#24223F;border-radius:18px;overflow:hidden;position:relative}
+.mozaik figure:first-child{grid-row:span 2}
+.mozaik img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.mozaik figcaption{position:absolute;left:14px;bottom:14px;background:rgba(23,21,46,.82);backdrop-filter:blur(6px);color:#fff;font-size:14px;padding:7px 11px;border-radius:9px}
+
+/* paket listesi: tek kategori, öne çıkan Priv Bot */
+.paketler{margin-top:56px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+.paket{background:var(--beyaz);border:1px solid var(--cizgi);border-radius:22px;padding:30px 28px;display:flex;flex-direction:column}
+.paket h3{font:800 30px/1 var(--display);font-stretch:80%;letter-spacing:-.02em}
+.paket .ne{margin-top:12px;color:var(--soluk);font-size:16px}
+.paket ul{margin-top:20px;list-style:none;display:grid;gap:9px;font-size:15.5px}
+.paket li{display:grid;grid-template-columns:20px 1fr;gap:9px}
+.paket li svg{width:17px;height:17px;margin-top:4px;color:var(--mor)}
+.paket .alt{margin-top:auto;padding-top:26px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.paket .tutar{font:700 26px/1 var(--display);font-stretch:85%;white-space:nowrap}
+.paket .tutar small{font:500 14px var(--govde);color:var(--soluk);margin-left:4px}
+.paket .tutar.sor{font:600 16px var(--govde);color:var(--soluk)}
+.paket.one{grid-row:span 2;background:var(--bant);color:#ECEBFA;border-color:transparent;padding:36px 34px}
+.paket.one h3{font-size:44px}
+.paket.one .ne{color:#B9B7DA;font-size:17px}
+.paket.one li{font-size:16px}
+.paket.one li svg{color:#A897FF}
+.paket.one .tutar small,.paket.one .tutar.sor{color:#B9B7DA}
+.paket.one .btn-ince{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}
+.paket.one .btn-ince:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.rozet{align-self:flex-start;font:600 13px/1 var(--govde);background:var(--nane);color:#06281C;padding:7px 10px;border-radius:8px;margin-bottom:18px}
+.paket-not{margin-top:22px;font-size:15px;color:var(--soluk)}
+
+/* ekran görüntüsü şeridi: yana kayar */
+.serit-bas{margin-top:88px;display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.serit-bas h3{font:800 30px/1.05 var(--display);font-stretch:82%;letter-spacing:-.02em;max-width:22ch}
+.serit-ok{display:flex;gap:8px}
+.serit-ok button{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--murekkep);box-shadow:inset 0 0 0 1.5px var(--cizgi);cursor:pointer;font:600 18px var(--govde)}
+.serit-ok button:hover{box-shadow:inset 0 0 0 1.5px var(--murekkep)}
+.serit{margin-top:24px;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:thin}
+.serit figure{flex:0 0 min(440px,82%);min-width:0;scroll-snap-align:start;background:var(--konsol);border-radius:18px;padding:12px}
+.serit img{border-radius:10px;width:100%;height:320px;object-fit:contain;background:#2B2D31}
+/* tıklayınca büyüyen görseller */
+.buyur{cursor:zoom-in}
+.buyut{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh;margin:0}
+.buyut::backdrop{background:rgba(10,9,22,.88);backdrop-filter:blur(4px)}
+.buyut[open]{display:grid;grid-template-rows:auto 1fr auto;align-items:center}
+.buyut .ust-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(16px,3vw,32px);color:#ECEBFA;font-size:15px}
+.buyut .sahne{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:12px;padding:0 clamp(8px,2vw,24px);min-height:0;height:100%}
+.buyut img{max-width:100%;max-height:calc(100vh - 150px);margin:auto;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.5);cursor:zoom-out}
+.buyut button{width:48px;height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font:600 22px/1 var(--govde);cursor:pointer}
+.buyut button:hover{background:rgba(255,255,255,.2)}
+.buyut button[hidden]{visibility:hidden;display:block}
+.buyut figcaption{text-align:center;color:#C4C6D6;font-size:15px;padding:14px 16px 22px}
+@media (max-width:640px){.buyut .sahne{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}.buyut button{width:40px;height:40px}}
+.serit figcaption{color:#C4C6D6;font-size:14.5px;padding:12px 4px 2px}
+/* özellikler: solda sabit başlık, sağda sistem listesi */
+.ozellik{background:var(--beyaz);border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
+.ozellik-izgara{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:64px;align-items:start}
+.ozellik-sol{position:sticky;top:100px}
+.modul-say{margin-top:28px;font-size:17px;color:var(--soluk);line-height:1.5}
+.modul-say b{font:800 34px/1 var(--display);font-stretch:82%;color:var(--murekkep);margin-right:2px}
+.moduller{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.modul{padding:26px 0;border-top:1px solid var(--cizgi)}
+.modul h3{font:800 24px/1.1 var(--display);font-stretch:85%;letter-spacing:-.01em}
+.modul>p{margin-top:8px;color:var(--soluk);font-size:15.5px}
+.modul ul{margin-top:14px;list-style:none;display:grid;gap:7px;font-size:15px}
+.modul li{position:relative;padding-left:16px}
+.modul li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mor)}
+
+/* kurulum seçenekleri */
+.secenekler{margin-top:48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:stretch}
+.secenek{background:var(--beyaz);border:1px solid var(--cizgi);border-radius:22px;padding:32px 30px;display:flex;flex-direction:column}
+.secenek h3{font:800 30px/1.05 var(--display);font-stretch:82%;letter-spacing:-.02em}
+.secenek>p{margin-top:12px;color:var(--soluk);font-size:16.5px;max-width:42ch}
+.secenek ul{margin-top:20px;list-style:none;display:grid;gap:9px;font-size:15.5px}
+.secenek li{position:relative;padding-left:16px}
+.secenek li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mor)}
+.secenek.tam{background:var(--bant);color:#ECEBFA;border-color:transparent}
+.secenek.tam>p{color:#B9B7DA}
+.secenek.tam li::before{background:#A897FF}
+.secenek-alt{margin-top:auto;padding-top:28px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;color:#B9B7DA;font-size:15px}
+
+/* özel bot süreci (gerçek bir sıra olduğu için numaralı) */
+.ozel{background:var(--beyaz)}
+.adimlar{margin-top:56px;display:grid;grid-template-columns:repeat(4,1fr);gap:0;counter-reset:a;list-style:none}
+.adimlar li{position:relative;padding:28px 28px 0 0;border-top:2px solid var(--murekkep)}
+.adimlar li::before{counter-increment:a;content:counter(a);position:absolute;top:-17px;left:0;width:32px;height:32px;border-radius:50%;background:var(--murekkep);color:var(--ters);display:grid;place-items:center;font:700 15px var(--display)}
+.adimlar h3{font:700 22px/1.15 var(--display);font-stretch:88%;margin-top:6px}
+.adimlar p{margin-top:10px;font-size:16px;color:var(--soluk);max-width:24ch}
+.ozel-alt{margin-top:56px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:28px 32px;border-radius:20px;background:var(--kagit)}
+.ozel-alt p{font-size:18px;max-width:38em}
+
+/* iletişim */
+.iletisim{padding:120px 0 80px}
+.iletisim h2{max-width:none;font-size:clamp(40px,5.6vw,76px)}
+.kullanici{margin-top:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.kopyala{font:800 clamp(56px,11vw,150px)/.9 var(--display);font-stretch:75%;letter-spacing:-.045em;background:none;border:0;color:var(--mor);cursor:pointer;padding:0;text-align:left}
+.kopyala:hover{color:var(--mor-koyu)}
+.kopya-ipucu{font-size:15px;color:var(--soluk);max-width:22em}
+.iletisim .yollar{margin-top:44px;display:flex;gap:12px;flex-wrap:wrap}
+footer{border-top:1px solid var(--cizgi);padding:28px 0 40px;font-size:14px;color:var(--soluk)}
+footer .sar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bildirim{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--murekkep);color:var(--ters);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
+.bildirim.goster{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- mobil ---------- */
+@media (max-width:960px){
+  .giris .sar,.mirae-ust{grid-template-columns:1fr}
+  .paketler{grid-template-columns:1fr 1fr}
+  .ozellik-izgara,.secenekler{grid-template-columns:1fr}
+  .ozellik-sol{position:static}
+  .paket.one{grid-column:span 2;grid-row:auto}
+  .konsol{min-height:440px}
+  .adimlar{grid-template-columns:1fr 1fr;row-gap:48px}
+  .mozaik{grid-template-columns:1fr}
+  .mozaik figure:first-child{grid-row:auto}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .ust nav{display:none}
+  .ust .btn{margin-left:auto;padding:11px 14px}
+  .giris{padding:40px 0 64px}
+  section{padding:72px 0}
+  .adimlar{grid-template-columns:1fr}
+  .satir{grid-template-columns:1fr;gap:6px}
+  .satir .tutar{text-align:left;margin-top:6px}
+  .paketler{grid-template-columns:1fr}
+  .moduller{grid-template-columns:1fr}
+  .paket.one{grid-column:auto}
+  .paket.one h3{font-size:36px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .imlec{animation:none}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="ust" id="ust">
+  <div class="sar">
+    <a class="logo" href="#"><i aria-hidden="true"></i>snhss.</a>
+    <nav aria-label="Bölümler">
+      <a href="#mirae">Mirae</a>
+      <a href="#paketler">Paketler</a>
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#kurulum">Kurulum</a>
+      <a href="#ozel">Özel bot</a>
+    </nav>
+    <a class="btn btn-ana" href="#iletisim">Discord'dan yaz</a>
+    <button class="tema" type="button" id="tema" aria-label="Karanlık temaya geç">
+      <svg class="gunes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      <svg class="ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<section class="giris" aria-labelledby="baslik">
+  <div class="sar">
+    <div>
+      <h1 id="baslik">Sunucun ne istiyorsa onu yapan botlar yazıyorum.</h1>
+      <p class="alt">Koruma, kayıt, ticket, ekonomi ve oyun botları. Hepsi Türkçe, hepsi butonlu ve hata olunca ne olduğunu kendisi söylüyor. Konsoldaki komutlara tıkla, ne yaptıklarını gör.</p>
+      <div class="eylem">
+        <a class="btn btn-ana" href="#iletisim">Fiyat sor</a>
+        <a class="btn btn-ince" href="#paketler">Paketlere bak</a>
+      </div>
+      <p class="durum"><i aria-hidden="true"></i>Mirae şu an 58 sunucuda çalışıyor</p>
+    </div>
+
+    <div class="konsol" aria-label="Örnek bot konuşması">
+      <div class="konsol-ust"><span class="hash" aria-hidden="true">#</span><b>bot-deneme</b><span>komutlara tıkla</span></div>
+      <div class="akis" id="akis" aria-live="polite"></div>
+      <div class="yaziyor" id="yaziyor"></div>
+      <div class="komutlar" id="komutlar" role="group" aria-label="Komutlar">
+        <button type="button" data-k="mirae">/mirae</button>
+        <button type="button" data-k="guard">/guard</button>
+        <button type="button" data-k="kayit">/kayıt</button>
+        <button type="button" data-k="ticket">/ticket</button>
+        <button type="button" data-k="ozel">/özel-bot</button>
+        <button type="button" data-k="fiyat">/fiyat</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mirae" id="mirae" aria-labelledby="mirae-b">
+  <div class="sar">
+    <div class="mirae-ust">
+      <div>
+        <h2 id="mirae-b">Mirae: her gün oynanan bir anime koleksiyon botu</h2>
+        <p class="giris-yazi">Avlan, karakter topla, silah düşür, savaş, festivallere katıl. Mirae'yi baştan sona ben yazdım; görselleri kendisi çiziyor, ekonomisini her gün izliyorum, güncellemeleri test etmeden yayına almıyorum.</p>
+      </div>
+      <ul class="gercekler">
+        <li><b>58</b>sunucuda aktif</li>
+        <li><b>94</b>komut, hepsi butonlu</li>
+        <li><b>3</b>dil: Türkçe, İngilizce, İspanyolca</li>
+      </ul>
+    </div>
+    <div class="mozaik">
+      <figure><img src="img/mirae-zoo.webp" alt="Mirae koleksiyon ekranı: oyuncunun topladığı karakterler" width="1100" height="1162" loading="lazy"><figcaption>Koleksiyon</figcaption></figure>
+      <figure><img src="img/mirae-hunt.webp" alt="Mirae av komutu: bir avda yakalanan karakterlerin listesi" width="1100" height="720" loading="lazy"><figcaption>Av</figcaption></figure>
+      <figure><img src="img/mirae-kartlar.webp" alt="Festivalde çıkan özel etkinlik kartları" width="1100" height="426" loading="lazy"><figcaption>Festival kartları</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="paketler" aria-labelledby="paket-b">
+  <div class="sar">
+    <h2 id="paket-b">Paketler</h2>
+    <p class="giris-yazi">Hepsi sunucuna göre kurulur, adını ve avatarını sen seçersin. Kurulumu istersen web panelinden kendin yaparsın, istersen baştan sona biz yaparız.</p>
+    <div class="paketler" id="paket-listesi"></div>
+    <p class="paket-not">Birden fazla paket alana fiyat düşüyor. Kurulumu ben yapıyorum, sonrasında çıkan hataları ücretsiz düzeltiyorum.</p>
+
+    <div class="serit-bas">
+      <h3>Public Bot'tan gerçek görüntüler</h3>
+      <div class="serit-ok"><button type="button" id="serit-geri" aria-label="Önceki ekran">‹</button><button type="button" id="serit-ileri" aria-label="Sonraki ekran">›</button></div>
+    </div>
+    <div class="serit" id="serit" tabindex="0" aria-label="Public Bot ekran görüntüleri">
+      <figure><img src="img/sb-guard-saldiri.webp" alt="Koruma sistemi saldırıyı engelledi ve silinen rolleri geri kurdu" width="820" height="548" loading="lazy"><figcaption>Koruma: yetkisiz rol silme engellendi, roller geri verildi</figcaption></figure>
+      <figure><img src="img/sb-guard-everyone.webp" alt="Koruma sistemi izinsiz everyone mesajını sildi" width="820" height="442" loading="lazy"><figcaption>Koruma: izinsiz @everyone kimseye bildirim gitmeden silindi</figcaption></figure>
+      <figure><img src="img/sb-kayit-hosgeldin.webp" alt="Yeni üye için hoş geldin kartı ve kayıt butonları" width="820" height="538" loading="lazy"><figcaption>Kayıt: hesap güveni, eski isimler ve sicil tek kartta</figcaption></figure>
+      <figure><img src="img/sb-stat-profil.webp" alt="Resimli istatistik profil kartı" width="820" height="368" loading="lazy"><figcaption>İstatistik: seviye ve ses süresi profil kartı</figcaption></figure>
+      <figure><img src="img/sb-stat-me.webp" alt="Üyenin ses ve mesaj istatistikleri paneli" width="820" height="438" loading="lazy"><figcaption>İstatistik: üyenin ses, mesaj ve kanal özeti</figcaption></figure>
+      <figure><img src="img/sb-yetkili-ystat.webp" alt="Yetkilinin haftalık performans raporu" width="820" height="872" loading="lazy"><figcaption>Yetkili raporu: haftalık ses, mesaj, kayıt ve hedefler</figcaption></figure>
+      <figure><img src="img/sb-yetkili-terfi.webp" alt="Otomatik terfi bildirimi" width="820" height="828" loading="lazy"><figcaption>Yetkili merdiveni: puanı dolan otomatik terfi alır</figcaption></figure>
+      <figure><img src="img/sb-ticket-panel.webp" alt="Destek merkezi paneli" width="820" height="972" loading="lazy"><figcaption>Ticket: üye konusunu seçer, kendine özel kanal açılır</figcaption></figure>
+      <figure><img src="img/sb-oda-panel.webp" alt="Özel oda yönetim paneli" width="820" height="1320" loading="lazy"><figcaption>Özel oda: üye kendi ses odasını açar ve yönetir</figcaption></figure>
+      <figure><img src="img/sb-eglence-ship.webp" alt="İki üye için resimli ship kartı" width="820" height="568" loading="lazy"><figcaption>Eğlence: resimli ship kartı</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="ozellik" id="ozellikler" aria-labelledby="ozellik-b">
+  <div class="sar ozellik-izgara">
+    <div class="ozellik-sol">
+      <h2 id="ozellik-b">Botlarımız neler yapabiliyor?</h2>
+      <p class="giris-yazi">Priv Bot'un içindeki sistemlerin tamamı. Public ve oyun botları bunların bir kısmını kullanır; hangisinin sunucuna lazım olduğunu birlikte seçeriz. Her şey Türkçe, butonlu, ve bir sorun olursa bot ne olduğunu ve nasıl düzeltileceğini kendisi yazar.</p>
+      <div class="modul-say"><b>14</b> sistem, <b>160+</b> komut, birbirine bağlı <b>5</b> bot</div>
+    </div>
+    <div class="moduller">
+      <article class="modul">
+        <h3>Koruma</h3>
+        <p>Sunucunu yetkisi olsa bile kötü niyetli yetkiliden ve bot saldırısından korur.</p>
+        <ul>
+          <li>Kanal, rol, emoji ve webhook silme/açma limitleri; limit aşılınca yetki alınır</li>
+          <li>Silinen kanal ve roller izinleri ve üyeleriyle geri kurulur</li>
+          <li>Ses kanalı sohbetleri dahil her yerde izinsiz @everyone/@here engeli</li>
+          <li>Toplu giriş (raid) uyarısı, sunucu adı ve özel davet linki koruması</li>
+          <li>İkinci yedek koruma botu: biri susturulursa diğeri devam eder</li>
+          <li>Güvenli liste ve olaylar sunucu sahibine DM</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Moderasyon ve log</h3>
+        <p>Ceza vermek tek tık, neyin neden yapıldığı her zaman kayıtlı.</p>
+        <ul>
+          <li>Ban, kick, susturma, uyarı; hazır sebepli ceza paneli</li>
+          <li>Üye sicili ve ceza puanı, ceza kaldırma geçmişi</li>
+          <li>Reklam, link ve davet filtresi, ihlal sayacı</li>
+          <li>Silinen mesaj, ses, rol, davet ve komut logları ayrı kanallarda</li>
+          <li>Sağ tık menüsünden hızlı yönetim</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Kayıt ve karşılama</h3>
+        <p>Yeni gelen üyeyi karşılar, yetkili tek tuşla kaydeder.</p>
+        <ul>
+          <li>Hesap güveni, hesap yaşı, eski isimler ve sicil karşılama kartında</li>
+          <li>Kız/erkek kayıt, isim ve yaş formu, isim geçmişi</li>
+          <li>Kayıtsız rolü ve otomatik "İsim | Yaş" takma adı</li>
+          <li>Kayıtçı sıralaması ve teyit istatistiği</li>
+          <li>Hoş geldin ses botları: yeni üyeyi seste sesli karşılar</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>İstatistik ve seviye</h3>
+        <p>Kim ne kadar seste, ne kadar yazıyor, hepsi ölçülür.</p>
+        <ul>
+          <li>Ses ve mesaj istatistiği; kulaklığı kapalı süre sayılmaz</li>
+          <li>Kendini güncelleyen sıralama panoları (genel, public, yayıncı)</li>
+          <li>Resimli profil ve seviye kartları, seviye atlama bildirimi</li>
+          <li>Davet takibi: kim kimi getirdi, kaç kişi kaldı</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Yetkili sistemi</h3>
+        <p>Yetkili ekibini sayıyla yönetirsin, kimin çalıştığı ortada.</p>
+        <ul>
+          <li>Puanla ilerleyen yetkili merdiveni ve otomatik terfi</li>
+          <li>Haftalık yetkili raporu: ses, mesaj, kayıt, ceza, hedefler</li>
+          <li>Görevler, mazeret bildirimi, yetkili duyurusu</li>
+          <li>Yetkili başvuru formu ve onay/ret butonları</li>
+          <li>Rol ve yetkili denetimi: kimde hangi yetki var</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Ticket ve paneller</h3>
+        <p>Üyenin kendi kendine yapabildiği her şey için buton.</p>
+        <ul>
+          <li>Konulu ticket, form, üstlenme, döküm ve istatistik</li>
+          <li>Özel oda: üye kendi ses odasını açar, kilitler, izin verir</li>
+          <li>Rol seçme, booster, yayıncı ve etiket (tag) panelleri</li>
+          <li>Silinen panel 5 dakika içinde kendiliğinden geri gelir</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Ekonomi ve eğlence</h3>
+        <p>Sunucunu canlı tutan oyunlar.</p>
+        <ul>
+          <li>Cüzdan, günlük ödül, market, envanter, borsa</li>
+          <li>Yazı-tura, mayın tarlası, zenginler listesi</li>
+          <li>Resimli ship kartı, sarılma ve etkileşim komutları</li>
+          <li>Butonlu çekiliş</li>
+        </ul>
+      </article>
+      <article class="modul">
+        <h3>Yönetim ve web paneli</h3>
+        <p>Komut ezberlemeden her şeyi tarayıcıdan ayarla.</p>
+        <ul>
+          <li>Discord hesabınla giriş yapılan web paneli</li>
+          <li>Kanal ve rolleri listeden seç, sistemleri tek tuşla aç/kapat</li>
+          <li>Yetki kademeleri: hangi rol hangi komutu kullanır</li>
+          <li>Botların adı, avatarı ve durumu sana özel</li>
+          <li>Her güncellemede ne değiştiği sunucuna Türkçe duyurulur</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="kurulum" id="kurulum" aria-labelledby="kurulum-b">
+  <div class="sar">
+    <h2 id="kurulum-b">Kurulumu kim yapsın?</h2>
+    <p class="giris-yazi">Bot aynı bot, sadece kurulumu kimin yapacağı değişir. Uğraşmak istemiyorsan baştan sona biz kurarız.</p>
+    <div class="secenekler">
+      <article class="secenek">
+        <h3>Web panelinden kendin kur</h3>
+        <p>Botu sunucuna ekle, web paneline Discord hesabınla gir, kanalları ve rolleri listeden seç. Takıldığın yerde Discord'dan yardım ederim.</p>
+        <ul>
+          <li>Paket fiyatına dahil</li>
+          <li>Resimli kurulum rehberi</li>
+          <li>İstediğin zaman ayarları kendin değiştirirsin</li>
+        </ul>
+      </article>
+      <article class="secenek tam">
+        <span class="rozet">Önerilen</span>
+        <h3>Tam entegre kurulum</h3>
+        <p>Sunucunu biz bota bağlarız. Mevcut rollerini ve kanallarını tek tek eşleştiririz; sunucunu bozmayız, gereksiz kanal ya da rol açmayız.</p>
+        <ul>
+          <li>Tüm roller, kanallar ve log kanalları eşleştirilir</li>
+          <li>Yetkili merdiveni, kayıt, koruma limitleri ve paneller kurulur</li>
+          <li>Bot adı, avatarı, renkleri ve mesajları sunucuna göre ayarlanır</li>
+          <li>Her sistem test edilir, sana çalışır hâlde teslim edilir</li>
+          <li>İlk haftalarda çıkan her sorunu ücretsiz düzeltiriz</li>
+        </ul>
+        <div class="secenek-alt"><span>Ücreti sunucunun büyüklüğüne göre</span><a class="btn btn-ana" href="#iletisim">Kurulum iste</a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="ozel" id="ozel" aria-labelledby="ozel-b">
+  <div class="sar">
+    <h2 id="ozel-b">Aklındaki bot listede yoksa sıfırdan yazarım</h2>
+    <p class="giris-yazi">Ekonomi, oyun, yetkili takibi, sunucuna özel paneller. Şu an 2 bin üyeli bir sunucuyu birbirine bağlı 9 bot ile ben yönetiyorum; senin sunucun için de aynısını kurabilirim.</p>
+    <ol class="adimlar">
+      <li><h3>Anlat</h3><p>Discord'dan yaz, sunucunu ve istediğin özellikleri konuşalım.</p></li>
+      <li><h3>Fiyat ve süre</h3><p>Ne yapılacağını yazılı olarak çıkarırım, net fiyat ve teslim tarihi veririm.</p></li>
+      <li><h3>Ara demo</h3><p>İş bitmeden test sunucusunda gösteririm, değişiklik istersen o an yaparım.</p></li>
+      <li><h3>Teslim ve destek</h3><p>Kurulumu birlikte yaparız, sonrasında çıkan hataları ücretsiz düzeltirim.</p></li>
+    </ol>
+    <div class="ozel-alt">
+      <p>Özel botlar <strong>aylık 900 TL'den</strong> başlıyor. İstediğin özelliklere göre fiyat artabilir; işe başlamadan net fiyatı yazılı veririm.</p>
+      <a class="btn btn-ana" href="#iletisim">Fikrini anlat</a>
+    </div>
+  </div>
+</section>
+
+<section class="iletisim" id="iletisim" aria-labelledby="iletisim-b">
+  <div class="sar">
+    <h2 id="iletisim-b">Konuşalım, sunucuna ne lazım?</h2>
+    <div class="kullanici">
+      <button class="kopyala" type="button" id="kopyala" aria-describedby="kopya-ipucu">snhss.</button>
+      <p class="kopya-ipucu" id="kopya-ipucu">Discord kullanıcı adım. Tıklayınca kopyalanır; arkadaş olarak ekle ya da DM at, genelde aynı gün dönüyorum.</p>
+    </div>
+    <div class="yollar">
+      <a class="btn btn-ana" href="https://discord.com/app" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1.1a15.6 15.6 0 0 0-4.8 0L9.6 4a17 17 0 0 0-4.2 1.3C2.7 9.3 2 13.2 2.4 17a17 17 0 0 0 5.2 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.9l.4-.3a12 12 0 0 0 10.2 0l.4.3c-.5.4-1.1.7-1.7.9l1.1 1.8a17 17 0 0 0 5.2-2.6c.5-4.4-.8-8.3-3-11.7ZM8.7 14.7c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>
+        Discord'u aç
+      </a>
+      <button class="btn btn-ince" type="button" id="kopyala2">Kullanıcı adını kopyala</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="sar">
+    <span>snhss. · Discord botları ve oyun geliştirme</span>
+    <span>itemsatış mağazası: snhss.</span>
+  </div>
+</footer>
+
+<div class="bildirim" id="bildirim" role="status"></div>
+
+<dialog class="buyut" id="buyut" aria-label="Büyütülmüş görsel">
+  <div class="ust-bar"><span id="buyut-sayac"></span><button type="button" id="buyut-kapat" aria-label="Kapat">✕</button></div>
+  <div class="sahne">
+    <button type="button" id="buyut-geri" aria-label="Önceki görsel">‹</button>
+    <img id="buyut-img" alt="">
+    <button type="button" id="buyut-ileri" aria-label="Sonraki görsel">›</button>
+  </div>
+  <figcaption id="buyut-yazi"></figcaption>
+</dialog>
+
+<script>
+// ---- komut konsolu ----
+const YANIT = {
+  mirae: { k: '/mirae', y: 'Mirae 58 sunucuda oynanan anime koleksiyon botu. Av, savaş, silahlar, festivaller.', r: 'img/mirae-hunt.webp', a: 'Mirae\'nin bir avı', l: '#mirae', lt: 'Mirae\'yi incele' },
+  guard: { k: '/guard', y: 'Yetkisiz biri rol sildi. Engelledim, rolleri geri kurdum, kişinin yetkisini aldım ve sunucu sahibine haber verdim.', r: 'img/sb-guard-saldiri.webp', a: 'Koruma sisteminin saldırı logu', l: '#paketler', lt: 'Paketlere bak' },
+  kayit: { k: '/kayıt', y: 'Yeni üye geldi: hesap güveni, eski isimleri ve sicili kartta. Yetkili tek tuşla kız ya da erkek olarak kaydeder.', r: 'img/sb-kayit-hosgeldin.webp', a: 'Kayıt hoş geldin kartı', l: '#paketler', lt: 'Paketlere bak' },
+  ticket: { k: '/ticket', y: 'Destek merkezi hazır. Üye konusunu seçer, ona özel kanal açılır, kapanınca konuşmanın dökümü kaydedilir.', r: 'img/sb-ticket-panel.webp', a: 'Destek merkezi paneli', l: '#paketler', lt: 'Paketlere bak' },
+  ozel: { k: '/özel-bot', y: 'Listede olmayan bir şey mi istiyorsun? Anlat, fiyat ve süre çıkarayım. Özel botlar aylık 900 TL\'den başlıyor.', l: '#ozel', lt: 'Nasıl çalışıyoruz' },
+  fiyat: { k: '/fiyat', y: 'Aylık fiyatlar: Priv Bot 600 TL, Public Bot 500 TL, oyun sunucusu botu 700 TL, ekonomi ve eğlence botu 900 TL. Özel bot 900 TL\'den başlıyor. Tam kurulum hizmeti için Discord\'dan yaz.', l: '#paketler', lt: 'Paketleri gör' },
+};
+const akis = document.getElementById('akis'), yaziyor = document.getElementById('yaziyor');
+const azHareket = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bekle = (ms) => new Promise((r) => setTimeout(r, azHareket ? 0 : ms));
+let sira = 0;
+
+function mesaj(kim, ic) {
+  const m = document.createElement('div'); m.className = 'msj';
+  const bot = kim === 'bot';
+  m.innerHTML = `<div class="av ${bot ? 'av-bot' : 'av-sen'}" aria-hidden="true">${bot ? 'sn' : 'S'}</div><div><div class="ad">${bot ? 'snhss bot <span class="etiket">APP</span>' : 'sen'}</div></div>`;
+  m.lastElementChild.append(ic);
+  akis.append(m);
+  while (akis.children.length > 4) akis.firstElementChild.remove();
+  return m;
+}
+
+async function calistir(ad) {
+  const id = ++sira, v = YANIT[ad];
+  document.querySelectorAll('#komutlar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === ad)));
+  akis.innerHTML = '';
+  const k = document.createElement('div'); k.className = 'komut';
+  mesaj('sen', k);
+  if (azHareket) k.textContent = v.k;
+  else { const im = document.createElement('span'); im.className = 'imlec'; k.append(im);
+    for (const ch of v.k) { if (id !== sira) return; im.before(ch); await bekle(55); } im.remove(); }
+  yaziyor.textContent = 'snhss bot yazıyor…';
+  await bekle(650); if (id !== sira) return;
+  yaziyor.textContent = '';
+  const y = document.createElement('div'); y.className = 'yanit';
+  const t = document.createElement('p'); t.textContent = typeof v.y === 'function' ? v.y() : v.y; y.append(t);
+  if (v.r) { const img = new Image(); img.src = v.r; img.alt = v.a; y.append(img); }
+  const a = document.createElement('a'); a.href = v.l; a.textContent = v.lt; const p2 = document.createElement('p'); p2.style.marginTop = '8px'; p2.append(a); y.append(p2);
+  mesaj('bot', y);
+}
+document.getElementById('komutlar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) calistir(b.dataset.k); });
+// sayfa açılınca tek seferlik gösteri
+calistir('mirae');
+
+// ---- paketler: fiyatları buradan değiştir (null = "Fiyat için yaz" yazar) ----
+const PAKETLER = [
+  { id: 'priv', ad: 'Priv Bot', one: true, rozet: 'En çok istenen', fiyat: '600 TL', birim: ' / ay',
+    ne: 'Sadece senin sunucun için çalışan, kendi adın ve avatarınla gelen bot ailesi. Barındırma ve güncellemeler benden.',
+    oz: ['Koruma: kanal, rol ve @everyone saldırısını durdurur, silineni geri kurar', 'Kayıt: resimli karşılama, kız/erkek kayıt, yetkili istatistiği', 'Ticket ve yetkili başvuru sistemi', 'Ses ve mesaj istatistiği, seviye kartları', 'Yetkili merdiveni, terfi ve görev takibi', 'Özel oda, rol ve booster panelleri', 'Web panelinden tüm ayarlar'] },
+  { id: 'public', ad: 'Public Bot', fiyat: '500 TL', birim: ' / ay',
+    ne: 'Herkese açık topluluk sunucuları için hepsi bir arada bot.',
+    oz: ['Kayıt ve hoş geldin', 'Oto-rol ve buton menüleri', 'Moderasyon ve log kanalları', 'Ticket ve temel koruma'] },
+  { id: 'oyun', ad: 'Oyun sunucusu botları', fiyat: '700 TL', birim: ' / ay',
+    ne: 'FiveM, MTA, Minecraft ve Metin2 sunucularına özel.',
+    oz: ['Whitelist başvurusu, yetkili onayı, otomatik rol', 'Sunucu durumu ve canlı oyuncu sayısı', 'Açılış geri sayımı, bakım ve duyurular', 'İtiraz ve şikayet sistemi'] },
+  { id: 'ekonomi', ad: 'Ekonomi ve eğlence botu', fiyat: '900 TL', birim: ' / ay',
+    ne: 'Mirae\'nin altyapısıyla, sunucuna özel oyun ve ekonomi.',
+    oz: ['Günlük ödül, cüzdan, market', 'Koleksiyon, savaş ve sıralamalar', 'Çekiliş ve etkinlikler', 'Resimli kartlar ve profiller'] },
+  { id: 'ozel', ad: 'Özel bot', fiyat: '900 TL\'den', birim: ' / ay',
+    ne: 'Listede olmayan bir şey mi? Sıfırdan, sunucuna göre yazarım. İstenen özelliklere göre fiyat artabilir.',
+    oz: ['Önce yazılı plan, net fiyat ve tarih', 'İş bitmeden test sunucusunda demo', 'Kurulum ve hata desteği'], link: '#ozel', linkYazi: 'Nasıl çalışıyoruz' },
+];
+const tik = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+document.getElementById('paket-listesi').innerHTML = PAKETLER.map((p) => `
+  <article class="paket${p.one ? ' one' : ''}">
+    ${p.rozet ? `<span class="rozet">${p.rozet}</span>` : ''}
+    <h3>${p.ad}</h3>
+    <p class="ne">${p.ne}</p>
+    <ul>${p.oz.map((o) => `<li>${tik}${o}</li>`).join('')}</ul>
+    <div class="alt">
+      ${p.fiyat ? `<span class="tutar">${p.fiyat}${p.birim ? `<small>${p.birim}</small>` : ''}</span>` : '<span class="tutar sor">Fiyat için yaz</span>'}
+      <a class="btn ${p.one ? 'btn-ana' : 'btn-ince'}" href="${p.link || '#iletisim'}">${p.linkYazi || 'Bilgi al'}</a>
+    </div>
+  </article>`).join('');
+
+// ekran şeridi okları
+const serit = document.getElementById('serit');
+const kay = (y) => serit.scrollBy({ left: y * (serit.firstElementChild.offsetWidth + 16), behavior: azHareket ? 'auto' : 'smooth' });
+document.getElementById('serit-geri').addEventListener('click', () => kay(-1));
+document.getElementById('serit-ileri').addEventListener('click', () => kay(1));
+serit.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); kay(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); kay(-1); } });
+
+// ---- görsel büyütme: şerit, Mirae mozaiği ve konsol cevaplarındaki görseller ----
+const buyut = document.getElementById('buyut'), bImg = document.getElementById('buyut-img'), bYazi = document.getElementById('buyut-yazi'), bSay = document.getElementById('buyut-sayac');
+const bGeri = document.getElementById('buyut-geri'), bIleri = document.getElementById('buyut-ileri');
+let grup = [], bi = 0;
+const yaziOf = (img) => img.closest('figure')?.querySelector('figcaption')?.textContent || img.alt;
+function goster() {
+  const img = grup[bi];
+  bImg.src = img.currentSrc || img.src; bImg.alt = img.alt; bYazi.textContent = yaziOf(img);
+  const cok = grup.length > 1;
+  bGeri.hidden = bIleri.hidden = !cok; bSay.textContent = cok ? `${bi + 1} / ${grup.length}` : '';
+}
+function ac(img) {
+  const kap = img.closest('.serit, .mozaik');
+  grup = kap ? [...kap.querySelectorAll('img')] : [img];
+  bi = Math.max(0, grup.indexOf(img)); goster();
+  if (typeof buyut.showModal === 'function') buyut.showModal(); else buyut.setAttribute('open', '');
+}
+function kapat() { if (!buyut.open) return; if (typeof buyut.close === 'function') buyut.close(); else buyut.removeAttribute('open'); }
+const adim = (y) => { bi = (bi + y + grup.length) % grup.length; goster(); };
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('.serit img, .mozaik img, .msj .yanit img');
+  if (img) ac(img);
+});
+// klavyeyle de açılabilsin
+function buyurHazirla(root = document) {
+  root.querySelectorAll('.serit img, .mozaik img, .msj .yanit img').forEach((img) => {
+    if (img.classList.contains('buyur')) return;
+    img.classList.add('buyur'); img.tabIndex = 0; img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', 'Büyüt: ' + img.alt);
+    img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ac(img); } });
+  });
+}
+buyurHazirla();
+new MutationObserver(() => buyurHazirla(akis)).observe(akis, { childList: true, subtree: true });
+bGeri.addEventListener('click', () => adim(-1));
+bIleri.addEventListener('click', () => adim(1));
+document.getElementById('buyut-kapat').addEventListener('click', kapat);
+bImg.addEventListener('click', kapat);
+buyut.addEventListener('click', (e) => { if (e.target === buyut || e.target.classList.contains('sahne')) kapat(); });
+buyut.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' && grup.length > 1) adim(1);
+  if (e.key === 'ArrowLeft' && grup.length > 1) adim(-1);
+});
+
+// ---- kopyalama ----
+const bildirim = document.getElementById('bildirim');
+async function kopyala() {
+  try { await navigator.clipboard.writeText('snhss.'); bildirim.textContent = 'Kopyalandı: snhss.'; }
+  catch { bildirim.textContent = 'Kopyalanamadı. Kullanıcı adım: snhss.'; }
+  bildirim.classList.add('goster'); clearTimeout(kopyala.t); kopyala.t = setTimeout(() => bildirim.classList.remove('goster'), 2200);
+}
+document.getElementById('kopyala').addEventListener('click', kopyala);
+document.getElementById('kopyala2').addEventListener('click', kopyala);
+
+// tema butonu: aydınlık ⇄ karanlık
+const temaBtn = document.getElementById('tema');
+function temaYaz() { const k = document.documentElement.dataset.theme === 'dark'; temaBtn.setAttribute('aria-label', k ? 'Aydınlık temaya geç' : 'Karanlık temaya geç'); temaBtn.title = temaBtn.getAttribute('aria-label'); }
+temaBtn.addEventListener('click', () => {
+  const yeni = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = yeni;
+  try { localStorage.setItem('snhss-tema', yeni); } catch (e) {}
+  temaYaz();
+});
+temaYaz();
+
+// menü altına kayınca ince çizgi
+const ust = document.getElementById('ust');
+addEventListener('scroll', () => ust.classList.toggle('kaydi', scrollY > 8), { passive: true });
+</script>
+</body>
+</html>
