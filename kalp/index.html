@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sana</title>
+<meta name="description" content="Bu kalbi senin için yazdım.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Sana">
+<meta property="og:description" content="Bu kalbi senin için yazdım.">
+<meta name="theme-color" content="#12070f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 56C8 40 5 27 9 18c5-11 18-10 23 0 5-10 18-11 23 0 4 9 1 22-23 38z' fill='%23ff5d8f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#12070f;color:#ffe9ee}
+body{background:radial-gradient(70vmax circle at 50% 42%,#321027,#12070f 72%)}
+#sahne{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s;touch-action:none;cursor:grab}
+#sahne.hazir{opacity:1}#sahne:active{cursor:grabbing}
+.alt{position:fixed;left:0;right:0;bottom:max(5.5vh,26px);padding:0 24px;text-align:center;pointer-events:none;text-shadow:0 0 14px #12070f,0 0 30px #12070f,0 0 60px #12070f}
+#not{font:italic 400 clamp(22px,2.5vw,34px)/1.3 "Newsreader",Georgia,serif;min-height:1.3em;text-wrap:balance}
+#not.yaz::after{content:"";display:inline-block;width:.09em;height:.95em;margin-left:.1em;vertical-align:-.12em;background:#ff7fa6}
+#gun{margin-top:10px;font:400 17px/1.4 "Newsreader",Georgia,serif;font-style:italic;color:#f0b9c9}
+#sade{display:none;position:fixed;inset:0;place-content:center;text-align:center;font:600 min(2.5vw,1.9vh)/1.35 "JetBrains Mono",monospace;color:#ff8fb0;white-space:pre;padding-bottom:12vh}
+.yok #sade{display:grid}.yok #sahne{display:none}
+</style>
+</head>
+<body>
+<canvas id="sahne" role="img" aria-label="Sevgi sözcüklerinden oluşan üç boyutlu bir kalp"></canvas>
+<div id="sade" aria-hidden="true"></div>
+<div class="alt"><p id="not" aria-live="polite"></p><p id="gun"></p></div>
+<script type="module" src="kalp.js"></script>
+</body>
+</html>
