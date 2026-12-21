@@ -363,7 +363,8 @@ export function sahneKur({ tuval, azHareket = false, gun = false, olay = () => {
 
   /* ---------- son işlem zinciri ---------- */
   const zincir = new EffectComposer(rd, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: mobil ? 2 : 4 }));
-  zincir.addPass(new RenderPass(sahne, kam)); const parla = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.85, 0.82); zincir.addPass(parla); zincir.addPass(new OutputPass());
+  zincir.addPass(new RenderPass(sahne, kam)); const parla = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.85, 0.82); zincir.addPass(parla);
+  { const ps = parla.setSize.bind(parla); parla.setSize = (w, h) => ps(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); } // parlama zaten bulanık: yarım çözünürlükte aynı görünür, yükü dörtte bir zincir.addPass(new OutputPass());
   const film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, z: { value: 0 }, g: U.uGun, o: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'varying vec2 vUv; uniform sampler2D tDiffuse; uniform float z, g, o; float k(vec2 p){ p = fract(p*vec2(443.897, 441.423)); p += dot(p, p.yx+19.19); return fract((p.x+p.y)*p.x); } void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = (vUv-.5)*vec2(min(o,1.6),1.); c.rgb *= 1. - mix(.34,.06,g)*smoothstep(.35,1.05,length(d)); float n = k(gl_FragCoord.xy/1024. + fract(z)) + k(gl_FragCoord.yx/977. + fract(z*1.7)) - 1.; c.rgb += n*(.011-.005*g); gl_FragColor = c; }' });
   zincir.addPass(film);
@@ -379,9 +380,9 @@ export function sahneKur({ tuval, azHareket = false, gun = false, olay = () => {
   const gBul = (h, s) => { const e = h.er; if (s <= e[0]) return tAd; let l = 0, r = e.length - 1; while (l < r) { const m = (l + r + 1) >> 1; e[m] <= s ? (l = m) : (r = m - 1); } const n = Math.min(e.length - 1, l + 1), f = e[n] > e[l] ? sikistir((s - e[l]) / (e[n] - e[l])) : 0; return h.yol[l].t + (h.yol[n].t - h.yol[l].t) * f; };
   const _b = new THREE.CubicBezierCurve3(new V3(), new V3(), new V3(), new V3());
 
-  let sayac = 0, toplam = 0;
+  let sayac = 0, toplam = 0, takilma = 0;
   function ciz(dt, kay) {
-    if (!hazir) return; const simdi = (performance.now() - t0) / 1000; dt = Math.min(dt, 0.05);
+    if (!hazir) return; if (acilis >= 1 && dt > 0.034) takilma++; const simdi = (performance.now() - t0) / 1000; dt = Math.min(dt, 0.05);
     hizY = yaklas(hizY, (kay - kaydirma) / Math.max(dt, 0.001), 8, dt); kaydirma = kay; const camY = -kay * k; U.uZaman.value = azHareket ? 0 : simdi;
     U.uGun.value = yaklas(U.uGun.value, gunHedef, 3.2, dt); const G = U.uGun.value;
 
@@ -433,7 +434,8 @@ export function sahneKur({ tuval, azHareket = false, gun = false, olay = () => {
     film.uniforms.z.value = simdi % 1; film.uniforms.g.value = G; zincir.render(dt);
 
     /* yavaş bilgisayarda çözünürlüğü kendisi düşürür */
-    if (acilis >= 1) { toplam += dt; if (++sayac === 50) { const ms = (toplam / sayac) * 1000; sayac = toplam = 0; if (ms > 25 && kalite > 0.45) { kalite *= 0.8; if (kalite < 0.6) parla.enabled = false; boyutla(enIyiPr() * kalite); } } }
+    // ortalama 50 FPS'in altı ya da sık takılma (60 karede 6+ kez 30 FPS altı) → çözünürlüğü %15 indir; parlama kapanmaz
+    if (acilis >= 1) { toplam += dt; if (++sayac === 60) { const ms = (toplam / sayac) * 1000, tk = takilma; sayac = toplam = takilma = 0; if ((ms > 21 || tk >= 6) && kalite > 0.5) { kalite *= 0.85; boyutla(enIyiPr() * kalite); } } }
   }
 
   function bagla() { if (sonDurum.bagli || !son) return; sonDurum.bagli = true; sonDurum.tutuldu = false; olay('bagli', 'sen'); }

@@ -128,6 +128,10 @@ figcaption{margin-top:14px;font-size:15px;color:var(--soluk);padding-left:16px}
 .yuzey,.paket,.sistemler,.adimlar li,.secenek{border-radius:32px;
   background:radial-gradient(560px circle at var(--lx) var(--ly),rgba(var(--isik),var(--isik-guc)),transparent 72%) fixed,var(--yuzey);
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.12),inset 0 -10px 24px -14px rgba(8,2,26,.35),0 40px 70px -40px rgba(8,2,26,.75),0 6px 16px -8px rgba(8,2,26,.4);transition:background-color .7s}
+/* 3B sahne açıkken ışık lekesi her yüzeye kendi koordinatıyla verilir (--ex, --ey; uygulama.js). Eski "fixed" arka plan
+   ışık her kıpırdadığında sayfadaki bütün yüzeyleri yeniden boyatıyordu; görüntü aynı, iş sadece ekrandakilerde. */
+.gl :is(.yuzey,.paket,.sistemler,.adimlar li,.secenek){background:radial-gradient(560px circle at var(--ex,-9999px) var(--ey,-9999px),rgba(var(--isik),var(--isik-guc)),transparent 72%) border-box,var(--yuzey)}
+.gl .ust{background:radial-gradient(420px circle at var(--ex,-9999px) var(--ey,-9999px),rgba(var(--isik),var(--isik-guc)),transparent 70%) border-box,color-mix(in srgb,var(--yuzey) 78%,transparent)}
 :root[data-theme=light] :is(.paket,.sistemler,.adimlar li,.secenek){box-shadow:inset 0 1.5px 1px #fff,inset 0 -10px 24px -16px rgba(80,50,150,.28),0 40px 70px -44px rgba(60,35,130,.5),0 6px 16px -10px rgba(60,35,130,.25)}
 .paketler{margin-top:60px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}
 .paket{grid-column:span 2;padding:32px 30px 28px;display:flex;flex-direction:column}

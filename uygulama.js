@@ -86,8 +86,19 @@ let onceki = performance.now();
 function kare(z) {
   const dt = Math.min(0.1, (z - onceki) / 1000); onceki = z;
   if (akiyor) { yer += (hedef - yer) * (1 - Math.exp(-hizK * dt)); if (Math.abs(hedef - yer) < 0.4) { yer = hedef; akiyor = false; } scrollTo(0, yer); }
-  if (S) { S.ciz(dt, akiyor ? yer : scrollY); const i = S.isikYeri(); kok.style.setProperty('--lx', i.x.toFixed(1) + 'px'); kok.style.setProperty('--ly', i.y.toFixed(1) + 'px'); fisKoy(); }
+  if (S) { S.ciz(dt, akiyor ? yer : scrollY); yuzeyIsigi(S.isikYeri()); fisKoy(); }
   requestAnimationFrame(kare);
+}
+
+/* ---------- kartların üstündeki ışık: sadece ekrandaki yüzeyler, önce hepsini oku sonra yaz ---------- */
+const gorunen = new Set();
+const yuzeyGozcu = new IntersectionObserver((l) => { for (const g of l) g.isIntersecting ? gorunen.add(g.target) : gorunen.delete(g.target); }, { rootMargin: '300px 0px' });
+for (const el of document.querySelectorAll('.ust,.yuzey,.paket,.sistemler,.adimlar li,.secenek')) yuzeyGozcu.observe(el);
+function yuzeyIsigi(i) {
+  const l = []; for (const el of gorunen) { const r = el.getBoundingClientRect(); l.push(el, i.x - r.left, i.y - r.top); }
+  for (let n = 0; n < l.length; n += 3) { const el = l[n], x = l[n + 1], y = l[n + 2], o = el._isik;
+    if (o && Math.abs(o[0] - x) < 0.3 && Math.abs(o[1] - y) < 0.3) continue; el._isik = [x, y];
+    el.style.setProperty('--ex', x.toFixed(1) + 'px'); el.style.setProperty('--ey', y.toFixed(1) + 'px'); }
 }
 
 /* ---------- son fiş ---------- */
